@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Model Router Replay</title>
+  <meta name="description" content="Replay one synthetic request log across fixed and two-tier routing. All figures are simulated. This is not a model benchmark.">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="lite" viewBox="0 0 24 24">
+      <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10"/>
+    </symbol>
+    <symbol id="pro" viewBox="0 0 24 24">
+      <path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>
+    </symbol>
+    <symbol id="tiered" viewBox="0 0 24 24">
+      <path d="M3 12h4a5 5 0 0 0 5-5 2 2 0 0 1 2-2h7m-3-3 3 3-3 3M7 12a5 5 0 0 1 5 5 2 2 0 0 0 2 2h7m-3-3 3 3-3 3"/>
+    </symbol>
+    <symbol id="flask" viewBox="0 0 24 24">
+      <path d="M9 3h6m-5 0v6L4 19a1.4 1.4 0 0 0 1.3 2h13.4a1.4 1.4 0 0 0 1.3-2L14 9V3M7 14h10"/>
+    </symbol>
+    <symbol id="book" viewBox="0 0 24 24">
+      <path d="M12 6C9 4 6 3.5 2 4.5V20c4-1 7-.5 10 1 3-1.5 6-2 10-1V4.5C18 3.5 15 4 12 6Zm0 0v15"/>
+    </symbol>
+    <symbol id="trophy" viewBox="0 0 24 24">
+      <path d="M6 3h12v6a6 6 0 1 1-12 0V3Zm0 2H2v1a6 6 0 0 0 5 6m11-7h4v1a6 6 0 0 1-5 6m-5 3v6m-4 0h8"/>
+    </symbol>
+    <symbol id="bulb" viewBox="0 0 24 24">
+      <path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9H9Zm1 4h4"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.5a1 1 0 0 1 1.5-.9l12 7.5a1 1 0 0 1 0 1.8l-12 7.5a1 1 0 0 1-1.5-.9Z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand"><img src="./mark.svg" width="34" height="34" alt="">Model Router Replay</div>
+      <div class="notice">
+        <svg class="icon" aria-hidden="true"><use href="#flask"/></svg>
+        All figures simulated <span>·</span> Not a model benchmark
+      </div>
+      <button id="help" type="button" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="#book"/></svg> How it works
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>Policy comparison</h1>
+        <p id="status" role="status"></p>
+      </div>
+      <div class="controls">
+        <fieldset id="retries">
+          <legend>Max retries</legend>
+          <div class="segments">
+            <label><input type="radio" name="limit" value="0"><span>0</span></label>
+            <label><input type="radio" name="limit" value="1"><span>1</span></label>
+            <label><input type="radio" name="limit" value="2" checked><span>2</span></label>
+          </div>
+        </fieldset>
+        <button id="run" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#play"/></svg><span>Run replay</span>
+        </button>
+      </div>
+    </div>
+
+    <noscript>Enable JavaScript to replay the synthetic request log.</noscript>
+    <section id="policies" aria-label="Simulated policy results"></section>
+    <div class="key">
+      <strong>Cost by request</strong>
+      <span><i></i> First call</span>
+      <span><i class="striped"></i> Retries</span>
+      <span><i class="pointer"></i> Selected request</span>
+    </div>
+
+    <section class="trace panel" aria-labelledby="trace-title">
+      <div class="trace-header">
+        <h2 id="trace-title">Request trace</h2>
+        <div class="picker">
+          <button type="button" id="prev" aria-label="Previous request">
+            <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+          </button>
+          <div class="selection">
+            <span id="request-id" aria-hidden="true"></span>
+            <span id="task" aria-hidden="true"></span>
+            <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+            <select aria-label="Inspect a request" id="request"></select>
+          </div>
+          <button type="button" id="next" aria-label="Next request">
+            <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="paths"></div>
+      <div class="insight">
+        <svg class="icon" aria-hidden="true"><use href="#bulb"/></svg>
+        <p id="insight" aria-live="polite"></p>
+      </div>
+    </section>
+    <footer>Cost per verified pass = total cost ÷ verified passes. Total cost includes all failed attempts.</footer>
+  </main>
+
+  <dialog aria-labelledby="method-title" id="method">
+    <div class="dialog-heading">
+      <h2 id="method-title">How it works</h2>
+      <form method="dialog">
+        <button type="submit" aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#x"/></svg>
+        </button>
+      </form>
+    </div>
+    <p>All prices and outcomes are simulated. This is not a model benchmark. No requests leave your browser.</p>
+    <h3>One log, three policies</h3>
+    <p>Each request specifies a price per call and which call, if any, passes verification for each model. The same model gets the same sequence of outcomes under every policy.</p>
+    <ul>
+      <li><b>Fixed Lite</b> uses Lite for every call.</li>
+      <li><b>Fixed Pro</b> uses Pro for every call.</li>
+      <li><b>Two-tier</b> starts with Lite and retries on Pro.</li>
+    </ul>
+    <p>Every policy stops at the first pass or the retry limit. Switching to Pro counts as a retry. With zero retries, Two-tier behaves like Fixed Lite.</p>
+    <h3>Reading the results</h3>
+    <p><b>Quality</b> is the share of requests that pass. <b>Cost per verified pass</b> divides all spending, including failed calls and exhausted requests, by the number of passes. A dash means there were no passes.</p>
+    <p>Each bar shows spending on one request. Select a bar to compare the calls across policies. A check means the call passed and a cross means it failed.</p>
+  </dialog>
+</body>
+</html>
